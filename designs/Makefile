@@ -1,8 +1,18 @@
 # ====== Configurations ======
 PROJ_NAME   ?= led_blink
+BOARD_FILE  ?= boards/lattice/upduino2_v2/upduino_v2.pcf
 proj_name   = $(PROJ_NAME)
 src_dir     = $(proj_name)
-pcf_file    = boards/lattice/ice40-mdp/io_mdp_u3.pcf
+pcf_file    = $(BOARD_FILE)
+clean_pcf   = $(build_dir)/$(notdir $(basename $(BOARD_FILE)))_clean.pcf
+
+# Detect package type based on board file
+ifeq ($(findstring upduino,$(BOARD_FILE)),upduino)
+    PACKAGE = sg48
+else
+    PACKAGE = uwg30
+endif
+
 build_dir   = build
 sim_dir     = sim
 MODE       ?= release
@@ -48,18 +58,22 @@ help:
 	@echo ""
 	@echo "$(YELLOW)Variables:$(NC)"
 	@echo "  $(GREEN)PROJ_NAME$(NC)  - Project name (default: led_blink)"
+	@echo "  $(GREEN)BOARD_FILE$(NC) - Board constraint file (default: boards/lattice/upduino2_v2/upduino_v2.pcf)"
 	@echo "  $(GREEN)MODE$(NC)       - Build mode: release or debug (default: release)"
 	@echo ""
 	@echo "$(YELLOW)Examples:$(NC)"
 	@echo "  make build PROJ_NAME=my_project"
 	@echo "  make all MODE=debug"
 	@echo "  make build PROJ_NAME=uart_test MODE=debug"
+	@echo "  make build BOARD_FILE=boards/lattice/ice40-mdp/io_mdp_u3.pcf"
 	@echo "  make reports PROJ_NAME=my_project"
 	@echo "  make sim PROJ_NAME=led_blink"
 	@echo "  make sim_wave PROJ_NAME=led_blink"
 
 info:
 	@echo "$(YELLOW)[INFO]$(NC) Project name: $(proj_name)"
+	@echo "$(YELLOW)[INFO]$(NC) Board file: $(pcf_file)"
+	@echo "$(YELLOW)[INFO]$(NC) Package type: $(PACKAGE)"
 	@echo "$(YELLOW)[INFO]$(NC) Build mode: $(MODE)"
 	@echo "$(YELLOW)[INFO]$(NC) Output binary: $(output_bin)"
 	@echo "$(YELLOW)[INFO]$(NC) Timing report: $(timing_rpt)"
@@ -69,22 +83,28 @@ info:
 
 build: $(output_bin) 
 
-$(build_dir)/$(proj_name).json: $(src_dir)/top.v
+$(build_dir)/$(proj_name).json: $(src_dir)/top.v $(wildcard $(src_dir)/*.v)
 	@mkdir -p $(build_dir)
 	@echo "$(GREEN)[BUILD]$(NC) Synthesizing..."
-	@yosys -p "synth_ice40 -top top $(SYNTH_ARGS) -json $@" $<
+	@yosys -p "read_verilog $(src_dir)/top.v $(src_dir)/$(proj_name).v; synth_ice40 -top top $(SYNTH_ARGS) -json $@"
 	@echo "$(GREEN)[REPORT]$(NC) Generating utilization report..."
-	@yosys -p "read_verilog $<; synth_ice40 -top top $(SYNTH_ARGS); stat -top top" > $(util_rpt) 2>&1
+	@yosys -p "read_verilog $(src_dir)/top.v $(src_dir)/$(proj_name).v; synth_ice40 -top top $(SYNTH_ARGS); stat -top top" > $(util_rpt) 2>&1
 
 $(build_dir)/$(proj_name).asc: $(build_dir)/$(proj_name).json
 	@echo "$(GREEN)[BUILD]$(NC) Running place-and-route..."
-	@nextpnr-ice40 --up5k --package uwg30 --json $< --pcf $(pcf_file) --asc $@
+	@nextpnr-ice40 --up5k --package $(PACKAGE) --json $< --pcf $(pcf_file) --asc $@
 	@echo "$(GREEN)[REPORT]$(NC) Generating timing report..."
-	@icetime -d up5k -P uwg30 -p $(pcf_file) -t -r $(timing_rpt) $@
+	@$(MAKE) $(clean_pcf)
+	@icetime -d up5k -P $(PACKAGE) -p $(clean_pcf) -t -r $(timing_rpt) $@
 
 $(output_bin): $(build_dir)/$(proj_name).asc
 	@echo "$(GREEN)[BUILD]$(NC) Packing bitstream..."
 	@icepack $< $@
+
+# Create a clean PCF file for icetime (removes comments and -nowarn flags)
+$(clean_pcf): $(pcf_file)
+	@mkdir -p $(build_dir)
+	@sed 's/\#.*//; s/[[:space:]]*$$//; s/set_io -nowarn/set_io/; s/[[:space:]]\+/ /g' $< | grep -v '^[[:space:]]*$$' > $@
 
 prog: $(output_bin)
 	@echo "$(GREEN)[FLASH]$(NC) Programming to SRAM..."
@@ -150,8 +170,9 @@ util_report: $(util_rpt)
 
 $(timing_rpt): $(build_dir)/$(proj_name).asc
 	@echo "$(GREEN)[REPORT]$(NC) Generating standalone timing report..."
-	@icetime -d up5k -P uwg30 -p $(pcf_file) -t -r $@ $<
+	@$(MAKE) $(clean_pcf)
+	@icetime -d up5k -P $(PACKAGE) -p $(clean_pcf) -t -r $@ $<
 
 $(util_rpt): $(build_dir)/$(proj_name).json
 	@echo "$(GREEN)[REPORT]$(NC) Generating standalone utilization report..."
-	@yosys -p "read_verilog $(src_dir)/top.v; synth_ice40 -top top $(SYNTH_ARGS); stat -top top" > $@ 2>&1
+	@yosys -p "read_verilog $(src_dir)/top.v $(src_dir)/$(proj_name).v; synth_ice40 -top top $(SYNTH_ARGS); stat -top top" > $@ 2>&1

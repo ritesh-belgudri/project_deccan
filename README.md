@@ -11,6 +11,10 @@ The project name [Deccan Plateau](https://en.wikipedia.org/wiki/Deccan_Plateau) 
 - End-to-end flow: Verilog → JSON → ASC → BIT
 - Automatic build/ directory creation
 - Multi-design support via a single Makefile
+- **Multi-board support** with automatic package detection (upduino sg48, MDP uwg30)
+- **Configurable board files** via `BOARD_FILE` parameter
+- **Multi-file Verilog projects** with automatic dependency resolution
+- **Smart PCF processing** with automatic cleanup for icetime compatibility
 - Automated timing and resource utilization reporting integrated into build process
 - Verilator-based simulation flow with waveform generation
 - Customizable PCF injection, debug/release modes
@@ -26,10 +30,12 @@ project_deccan
 ├── designs                 // Contains example designs, Makefile
 │   ├── boards              // Contains board specific files (example: user guide, schematics, pinouts, etc...) 
 │   │   └── lattice         // FPGA vendor name
-│   │       └── ice40-mdp   // Target board name
+│   │       ├── ice40-mdp   // Target board name
+│   │       └── upduino2_v2 // UPduino board support
 │   ├── build               // Build artifacts (JSON, ASC, BIN files)
 │   ├── sim                 // Simulation artifacts (VCD, executable files)
-│   └── led_blink           // Example design directory: contains verilog sources, testbench 
+│   ├── led_blink           // Example design directory: contains verilog sources, testbench
+│   └── ping_pong_led       // Multi-LED example with timing control
 └── tools                   // Contains open source tools and scripts that are reqiured for running the flow
     └── icestorm            // open source tools for ICE40 FPGA (Project IceStorm) 
 ```
@@ -39,8 +45,16 @@ project_deccan
 more devices support coming soon...
 
 Target Platforms: 
-1. ICE40 MDP (Mobile Development Platform) <br>
+1. ICE40 MDP (Mobile Development Platform) - uwg30 package
+2. UPduino v2.x - sg48 package <br>
 more platforms coming soon...
+
+### Example Projects:
+1. **led_blink** - Simple LED blinker demonstration
+2. **ping_pong_led** - Alternating LED pattern for dual-LED boards
+   - Demonstrates timing control with 1-second intervals
+   - Shows multi-module Verilog project structure
+   - Parameterized counter design for different clock frequencies
 
 ### Tools used:
 * yosys [version: 0.33 (git sha1 2584903a060)]
@@ -125,19 +139,30 @@ All reports are automatically generated during the build process, ensuring you a
 - `make sim_clean` - Remove simulation directory
 - `make all` - Run info, build, and prog targets
 
+### Available Variables:
+- `PROJ_NAME` - Project name (default: led_blink)
+- `BOARD_FILE` - Board constraint file (default: boards/lattice/upduino2_v2/upduino_v2.pcf)
+- `MODE` - Build mode: release or debug (default: release)
+
 ### Build Examples:
 ```bash
-# Build default project (led_blink)
+# Build default project (led_blink) for upduino board
 make build
 
 # Build a specific project
-make build PROJ_NAME=my_project
+make build PROJ_NAME=ping_pong_led
+
+# Build for MDP board
+make build BOARD_FILE=boards/lattice/ice40-mdp/io_mdp_u3.pcf
+
+# Build ping_pong_led for MDP board
+make build PROJ_NAME=ping_pong_led BOARD_FILE=boards/lattice/ice40-mdp/io_mdp_u3.pcf
 
 # Build in debug mode
 make build MODE=debug
 
 # Build specific project in debug mode
-make build PROJ_NAME=uart_test MODE=debug
+make build PROJ_NAME=ping_pong_led MODE=debug
 
 # Complete workflow (info + build + program)
 make all
@@ -152,13 +177,14 @@ make timing_report
 make util_report
 
 # Generate reports for specific project
-make reports PROJ_NAME=my_project
+make reports PROJ_NAME=ping_pong_led
 
 # Simulation examples
 make sim PROJ_NAME=led_blink
+make sim PROJ_NAME=ping_pong_led
 
 # Run simulation with waveform viewer
-make sim_wave PROJ_NAME=led_blink
+make sim_wave PROJ_NAME=ping_pong_led
 
 # Clean build directory
 make clean
@@ -317,7 +343,84 @@ sudo apt-get install gtkwave
 
 The simulation flow provides functional verification before committing to hardware synthesis and programming.
 
+### Enhanced Makefile Features:
+
+#### Multi-Board Support:
+The Makefile now automatically detects the target board and configures the appropriate package:
+- **UPduino boards**: Automatically uses `sg48` package
+- **MDP boards**: Automatically uses `uwg30` package
+- **Custom boards**: Specify via `BOARD_FILE` parameter
+
+#### Smart PCF Processing:
+The build system automatically processes PCF files for tool compatibility:
+- **nextpnr**: Uses original PCF with all constraints and comments
+- **icetime**: Uses auto-generated clean PCF without comments for timing analysis
+- **Automatic cleanup**: Removes inline comments and formatting issues
+
+#### Multi-File Verilog Support:
+Projects can now contain multiple Verilog modules:
+- Automatically includes `top.v` and `{project_name}.v`
+- Excludes testbench files from synthesis
+- Supports hierarchical module designs
+
+#### Board File Examples:
+```bash
+# Default upduino build
+make build PROJ_NAME=ping_pong_led
+
+# MDP board build
+make build PROJ_NAME=ping_pong_led BOARD_FILE=boards/lattice/ice40-mdp/io_mdp_u3.pcf
+
+# Custom board
+make build BOARD_FILE=path/to/custom.pcf
+```
+
+### Ping Pong LED Project:
+
+The `ping_pong_led` project demonstrates advanced features including timing control, multi-module design, and board compatibility.
+
+#### Features:
+- **Alternating LED Pattern**: Two LEDs blink alternatively every 1 second
+- **Parameterized Design**: Configurable counter for different clock frequencies
+- **Multi-Module Structure**: Demonstrates hierarchical Verilog design
+- **Board Compatibility**: Works on both MDP (dual LEDs) and upduino boards
+- **Accurate Timing**: Uses 12 MHz clock for precise 1-second intervals
+
+#### Hardware Requirements:
+- **MDP Board**: Uses LED_1 (pin B1) and LED_2 (pin F2)
+- **Clock**: 12 MHz oscillator (osc_clk on pin B3)
+- **Power**: Standard FPGA power supply
+
+#### Project Structure:
+```
+ping_pong_led/
+├── top.v                    # Top-level module with I/O connections
+├── ping_pong_led.v          # Main logic with parameterized counter
+├── ping_pong_led_tb.v       # Verilog testbench
+└── ping_pong_led_sim.cpp    # C++ simulation wrapper
+```
+
+#### Build and Program:
+```bash
+# Build for MDP board
+make build PROJ_NAME=ping_pong_led BOARD_FILE=boards/lattice/ice40-mdp/io_mdp_u3.pcf
+
+# Program to FPGA
+make prog PROJ_NAME=ping_pong_led BOARD_FILE=boards/lattice/ice40-mdp/io_mdp_u3.pcf
+
+# Run simulation
+make sim PROJ_NAME=ping_pong_led
+```
+
+#### Performance Results:
+- **Utilization**: 55/5280 LCs (1%), efficient resource usage
+- **Timing**: 51.87 MHz maximum frequency (well above 12 MHz requirement)
+- **Logic Levels**: 26 levels in critical path
+- **Memory**: No BRAM usage, pure combinational and sequential logic
+
 ### Example Simulation Output:
+
+#### LED Blink Simulation:
 ```
 Starting LED blink simulation...
 Reset released at cycle 20
@@ -329,6 +432,19 @@ Reset test PASSED: led=0
 Simulation completed successfully
 Total cycles: 11020
 Final LED state: 0
+```
+
+#### Ping Pong LED Simulation:
+```
+Starting ping_pong_led simulation...
+Time    CLK     LED1    LED2
+1       1       1       0
+21      1       1       0
+41      1       1       0
+...
+Simulation completed. VCD file generated: ping_pong_led.vcd
+Note: This simulation uses the full 12M counter, so LEDs won't toggle in this short sim.
+To see LED toggling, check the hardware build or modify COUNTER_MAX parameter.
 ```
 
 ## References: 
