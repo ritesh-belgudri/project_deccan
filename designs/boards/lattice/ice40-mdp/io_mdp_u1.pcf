@@ -1,0 +1,38 @@
+# For the iCE40 UltraPlus (iCE40UP5K-UWG30) MDP Board - U1 (Display FPGA - A)
+
+# Bank 0 - Clock and UART
+set_io osc_clk B3           # External 27 MHz clock
+set_io UART_RX A2           # UART receive
+set_io UART_TX A1           # UART transmit
+
+# RGB LEDs (Active-low)
+set_io LED_R C5             # Red LED
+set_io LED_G B5             # Green LED  
+set_io LED_B A5             # Blue LED
+
+# Bank 1 - SPI Flash Interface
+set_io SPI_SS C1            # SPI Chip Select
+set_io SPI_SCK D1           # SPI Clock
+set_io SPI_MOSI E1          # SPI MOSI
+set_io SPI_MISO F1          # SPI MISO
+
+# Bank 1 - Control & Status
+set_io CDONE D3             # Configuration done
+set_io LED_1 B1             # Status LED 1
+set_io LED_2 F2             # Status LED 2
+
+# Bank 2 - Processor Interface
+set_io proc_cs A4           # Processor chip select
+set_io proc_intr E5         # Processor interrupt
+
+# Bank 2 - Spare GPIOs
+set_io SPARE_A0 D5          # Spare GPIO 0
+set_io SPARE_A1 F5          # Spare GPIO 1
+set_io SPARE_A2 E4          # Spare GPIO 2
+
+# Bank 1 - MIPI Display Interface (for advanced display demos)
+# High-speed differential pairs - comment out if not using MIPI
+# set_io DSI_HS_CLKP C3
+# set_io DSI_HS_CLKN F4
+# set_io DSI_HS_D0P E3
+# set_io DSI_HS_D0N F3

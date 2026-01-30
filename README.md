@@ -1,168 +1,298 @@
-# Project Deccan: Unified Open-Source FPGA Framework for Verilog-to-Bitstream Generation, Simulation and Debug Utilities
+# Project Deccan — Complete Guide
+
+**Unified Open-Source FPGA Framework for Verilog-to-Bitstream Generation, Simulation and Debug Utilities**
+
+This comprehensive guide provides complete, step-by-step documentation for building, simulating, and programming FPGA designs using Project Deccan. It is designed to be easy to follow, works on any machine, and covers all supported platforms.
 
 ## Introduction
-Project Deccan integrates together Yosys, nextpnr, Icestrom and Verilator tools into a seamless pipeline for FPGAs. It automates synthesis, place-&-route, bitstream generation, device programming and simulation flows. This project also aims to document open source FPGA design flow for easily of use and to enable learning of FPGA designs & their fundamentals. 
 
-This project work is carried out at FutureG Networks Lab, Indian Institute of Technology, Dharwad. Supported by MEITY's C2S program and hardware donations by Lattice Semiconductor.
+Project Deccan integrates Yosys, nextpnr, Icestorm, and Verilator tools into a seamless pipeline for FPGAs. It automates synthesis, place-and-route, bitstream generation, device programming, and simulation flows. This project aims to document the open-source FPGA design flow for ease of use and to enable learning of FPGA designs and their fundamentals.
 
-The project name [Deccan Plateau](https://en.wikipedia.org/wiki/Deccan_Plateau) is inspired by largest plateau in Indian peninsula.
+**Project Background**: This work is carried out at FutureG Networks Lab, Indian Institute of Technology, Dharwad. Supported by MEITY's C2S program and hardware donations by Lattice Semiconductor. The project name [Deccan Plateau](https://en.wikipedia.org/wiki/Deccan_Plateau) is inspired by the largest plateau in the Indian peninsula.
 
-## Features:
-- End-to-end flow: Verilog → JSON → ASC → BIT
-- Automatic build/ directory creation
-- Multi-design support via a single Makefile
-- **Multi-board support** with automatic package detection (upduino sg48, MDP uwg30)
-- **Configurable board files** via `BOARD_FILE` parameter
-- **Multi-file Verilog projects** with automatic dependency resolution
-- **Smart PCF processing** with automatic cleanup for icetime compatibility
-- Automated timing and resource utilization reporting integrated into build process
-- Verilator-based simulation flow with waveform generation
-- Customizable PCF injection, debug/release modes
-- Colorized terminal output for better user experience
-- Clean file naming without timestamps for consistent builds
+## Features
 
-## Getting Started:
+- **End-to-end flow**: Verilog → synthesis → P&R → bitstream
+- **Multi-platform support**: Lattice iCE40, Xilinx Artix-7, Xilinx Zynq-7
+- **Automatic family detection**: From constraint files (.pcf → iCE40, .xdc → Artix-7/Zynq-7)
+- **Configurable board files**: Via `BOARD_FILE` parameter (upduino sg48, MDP uwg30, Mimas A7, PYNQ-Z2)
+- **Multi-file Verilog projects**: Automatic dependency resolution
+- **Portable scripts**: Auto-detect tools and databases (no hardcoded paths)
+- **Automated reporting**: Timing and resource utilization analysis
+- **Verilator simulation**: Fast, cycle-accurate functional verification
+- **Waveform generation**: VCD files with GTKWave integration
+- **Multi-design support**: Single Makefile for all projects
+- **Debug/Release modes**: Configurable build options
+- **Smart tool compatibility**: Auto-generated clean PCF for icetime, original for nextpnr
+ 
+---
 
-### Directory Structure:
-The project directories are organized as below
+---
+
+## 1) Project Directory Structure
+
 ```
-project_deccan
-├── designs                 // Contains example designs, Makefile
-│   ├── boards              // Contains board specific files (example: user guide, schematics, pinouts, etc...) 
-│   │   └── lattice         // FPGA vendor name
-│   │       ├── ice40-mdp   // Target board name
-│   │       └── upduino2_v2 // UPduino board support
-│   ├── build               // Build artifacts (JSON, ASC, BIN files)
-│   ├── sim                 // Simulation artifacts (VCD, executable files)
-│   ├── led_blink           // Example design directory: contains verilog sources, testbench
-│   └── ping_pong_led       // Multi-LED example with timing control
-└── tools                   // Contains open source tools and scripts that are reqiured for running the flow
-    └── icestorm            // open source tools for ICE40 FPGA (Project IceStorm) 
-```
-
-### Target Devices:
-1. iCE40-UP5K <br>
-more devices support coming soon...
-
-Target Platforms: 
-1. ICE40 MDP (Mobile Development Platform) - uwg30 package
-2. UPduino v2.x - sg48 package <br>
-more platforms coming soon...
-
-### Example Projects:
-1. **led_blink** - Simple LED blinker demonstration
-2. **ping_pong_led** - Alternating LED pattern for dual-LED boards
-   - Demonstrates timing control with 1-second intervals
-   - Shows multi-module Verilog project structure
-   - Parameterized counter design for different clock frequencies
-
-### Tools used:
-* yosys [version: 0.33 (git sha1 2584903a060)]
-* icestorm 
-* nextpnr-ice40 [Version 0.6-3build5]
-* verilator [Version 5.020]
-
-## Tools Installation:
-
-Operating System: Ubuntu 24.04 (tested on Window Subsystem for Linux - WSL)
-
-To Install WSL refer: [How to install Linux on Windows with WSL](https://learn.microsoft.com/en-us/windows/wsl/install)
-
-Pre-requisite:
-```    
-sudo apt-get install build-essential clang bison flex libreadline-dev gawk tcl-dev libffi-dev git mercurial graphviz xdot pkg-config python3 libftdi-dev python3-dev libboost-all-dev cmake libeigen3-dev
+project_deccan/
+├── designs/                      # Main design workspace
+│   ├── Makefile                  # Auto-detects tools/DBs, multi-device support
+│   ├── boards/                   # Board-specific constraint files
+│   │   ├── lattice/              # iCE40 boards
+│   │   │   ├── upduino2_v2/      # UPDuino v2 (sg48)
+│   │   │   └── ice40-mdp/        # MDP U3 (uwg30)
+│   │   └── Xilinx/               # Xilinx 7-series boards
+│   │       ├── Numato/           # Numato Mimas A7 (Artix-7)
+│   │       └── PYNQ-Z2/          # PYNQ-Z2 (Zynq-7)
+│   ├── scripts/                  # Portable automation scripts
+│   │   ├── setup_env_portable.sh          # Environment setup
+│   │   └── prepare_prjxray_db_portable.sh # Database + chipdb generation
+│   ├── led_blink/                # Example: Single LED blinker
+│   ├── ping_pong_led/            # Example: Alternating LEDs
+│   ├── rgb_blink/                # Example: RGB cycle (iCE40)
+│   ├── build/                    # Build artifacts (JSON, ASC, BIN, FASM)
+│   └── sim/                      # Simulation artifacts (VCD files)
+└── tools/                        # Optional local tool copies
 ```
 
-Install following tools using the commands given:
+---
 
-1. Icestorm
-    ```
-    git clone --recurse-submodules https://github.com/ritesh-belgudri/project_deccan.git
-    cd project_deccan/tools/icestorm
-    make -j$(nproc)
-    sudo make install
-    ```
+## Getting Started
 
-2. Yosys
-    ```
-    sudo apt-get install yosys
-    ```
+### Target Devices & Platforms
 
-3. nextpnr-ice40
-    ```
-    sudo apt-get install nextpnr-ice40
-    ```
+**Supported FPGA Platforms:**
+- **Lattice iCE40-UP5K**:
+  - UPDuino v2 (sg48 package)
+  - MDP U3 (uwg30 package)
+- **Xilinx Artix-7 (50T)**:
+  - Numato Mimas A7 (xc7a50tfgg484-1)
+- **Xilinx Zynq-7**:
+  - PYNQ-Z2 (xc7z020clg400-1)
 
-4. Verilator (for simulation)
-    ```
-    sudo apt-get install verilator
-    ```
+### Operating System
+- Ubuntu 24.04 (tested on WSL - Windows Subsystem for Linux)
+- [How to install Linux on Windows with WSL](https://docs.microsoft.com/en-us/windows/wsl/install)
 
-5. GTKWave (for waveform viewing - optional)
-    ```
-    sudo apt-get install gtkwave
-    ```
+### Tools Requirements
+- **Synthesis**: Yosys 0.33+
+- **Place & Route**: nextpnr-ice40, nextpnr-xilinx 0.8.2-57-g724db28b
+- **Bitstream**: icestorm (iCE40), prjxray tools (Xilinx)
+- **Simulation**: Verilator 5.020+
+- **Waveform Viewing**: GTKWave (optional)
 
-## Tools Usage:
-### Build Flow:
-- Clone the repo and install dependencies.
-- Place your .v (and optionally .pcf) files under designs/.
-- Navigate to the designs directory: `cd designs`
-- Run one of the available make targets
-- Find .bin files in build/ directory (named as {project_name}.bin)
-- Program your device using the prog (SRAM) or prog_flash (SPI Flash) targets
+---
 
-
-### Build Process:
-The Makefile implements a comprehensive build flow with integrated reporting and simulation:
-
-1. **Synthesis** (yosys): Converts Verilog to JSON netlist + generates utilization report
-2. **Place & Route** (nextpnr-ice40): Maps design to FPGA resources, generates ASCII file
-3. **Timing Analysis** (icetime): Analyzes timing performance, generates timing report
-4. **Bitstream Generation** (icepack): Creates final bitstream file
-5. **Simulation** (verilator): Compiles and runs functional simulation with waveform generation
-
-All reports are automatically generated during the build process, ensuring you always have current analysis data.
-
-### Available Make Targets:
-- `make help` - Show available targets and usage examples
-- `make info` - Display build configuration
-- `make build` - Build the project (synthesis, place & route, bitstream)
-- `make sim` - Run Verilator simulation
-- `make sim_wave` - Run simulation and open waveform viewer
-- `make reports` - Generate timing and utilization reports
-- `make timing_report` - Generate timing analysis report
-- `make util_report` - Generate resource utilization report
-- `make prog` - Program bitstream to SRAM (volatile)
-- `make prog_flash` - Flash bitstream to device (persistent)
-- `make clean` - Remove build directory
-- `make sim_clean` - Remove simulation directory
-- `make all` - Run info, build, and prog targets
-
-### Available Variables:
-- `PROJ_NAME` - Project name (default: led_blink)
-- `BOARD_FILE` - Board constraint file (default: boards/lattice/upduino2_v2/upduino_v2.pcf)
-- `MODE` - Build mode: release or debug (default: release)
-
-### Build Examples:
+## 2) Environment setup (every shell)
 ```bash
-# Build default project (led_blink) for upduino board
+cd ~/project_deccan/designs
+source scripts/setup_env_portable.sh
+```
+
+Optional diagnostics:
+```bash
+./scripts/setup_env_portable.sh --show-search
+./scripts/setup_env_portable.sh --show-version
+```
+
+---
+
+## 3) Install dependencies (Ubuntu 24.04)
+
+### Pre-requisites
+```bash
+sudo apt-get install build-essential clang bison flex libreadline-dev \
+  gawk tcl-dev libffi-dev git mercurial graphviz xdot pkg-config \
+  python3 libftdi-dev python3-dev libboost-all-dev cmake libeigen3-dev
+```
+
+### Install following tools using the commands given:
+
+#### IceStorm (iCE40 bitstream tools)
+```bash
+git clone --recurse-submodules https://github.com/YosysHQ/icestorm.git
+cd icestorm
+make -j$(nproc)
+sudo make install
+```
+
+#### Yosys (Synthesis)
+```bash
+sudo apt-get install yosys
+```
+
+#### nextpnr-ice40 (iCE40 Place & Route)
+```bash
+sudo apt-get install nextpnr-ice40
+```
+
+#### openFPGALoader (Programming tool)
+```bash
+sudo apt-get install openfpgaloader
+```
+
+#### Verilator (for simulation)
+```bash
+sudo apt-get install verilator
+```
+
+#### GTKWave (for waveform viewing - optional)
+```bash
+sudo apt-get install gtkwave
+```
+
+---
+
+## 4) Build nextpnr-xilinx (required for Artix-7/Zynq-7)
+```bash
+cd ~/project_deccan
+
+git clone https://github.com/gatecat/nextpnr.git nextpnr-xilinx
+cd nextpnr-xilinx
+
+# Use any version (master or specific tag)
+# git checkout <version>  # optional
+
+mkdir -p build
+cd build
+cmake .. -DARCH=xilinx -DCMAKE_BUILD_TYPE=Release
+make -j$(nproc)
+
+./nextpnr-xilinx --version
+```
+
+---
+
+## 5) Generate chipdb (locked to installed nextpnr version)
+
+**Important**: Chipdb generation uses the nextpnr-xilinx version currently installed on your machine. If you change nextpnr version, regenerate chipdb.
+
+### Use the script (recommended — works for any device)
+```bash
+cd ~/project_deccan/designs
+
+# Artix-7 (Numato Mimas A7)
+./scripts/prepare_prjxray_db_portable.sh --gen-chipdb xc7a50tfgg484-1
+
+# Zynq-7 (PYNQ-Z2)
+./scripts/prepare_prjxray_db_portable.sh --gen-chipdb xc7z020clg400-1
+
+# Any other device in prjxray-db
+./scripts/prepare_prjxray_db_portable.sh --gen-chipdb xc7a50tftg256-2
+```
+
+### Manual generation (if needed)
+```bash
+cd ~/project_deccan
+XRAY_DIR=$(pwd)/prjxray-db python3 \
+  nextpnr-xilinx/xilinx/python/bbaexport.py \
+  --device xc7a50tfgg484-1 \
+  --bba /tmp/xc7a50tfgg484-1.bba
+
+cd nextpnr-xilinx
+./build/bbasm -l /tmp/xc7a50tfgg484-1.bba xilinx/xc7a50tfgg484-1.bin
+```
+
+**To switch nextpnr versions:**
+1. Build/checkout the new nextpnr version (step 4)
+2. Re-run the chipdb generation script
+
+---
+
+## 6) Quick start (build + program)
+
+**Now that prerequisites are complete, here's how to build and program:**
+
+### Artix-7 (Numato Mimas A7)
+```bash
+cd ~/project_deccan/designs
+source scripts/setup_env_portable.sh
+make build PROJ_NAME=led_blink BOARD_FILE=boards/Xilinx/Numato/numato.xdc
+make prog  PROJ_NAME=led_blink BOARD_FILE=boards/Xilinx/Numato/numato.xdc
+```
+
+### Zynq-7 (PYNQ-Z2)
+```bash
+cd /home/prathamesh-desai/Documents/IITDh/project_deccan/designs
+source scripts/setup_env_portable.sh
+make build PROJ_NAME=led_blink BOARD_FILE=boards/Xilinx/Numato/numato.xdc
+make prog  PROJ_NAME=led_blink BOARD_FILE=boards/Xilinx/Numato/numato.xdc
+```
+
+### Zynq-7 (PYNQ-Z2)
+```bash
+cd ~/project_deccan/designs
+source scripts/setup_env_portable.sh
+make build PROJ_NAME=led_blink BOARD_FILE=boards/Xilinx/PYNQ-Z2/pynq-z2.xdc
+make prog  PROJ_NAME=led_blink BOARD_FILE=boards/Xilinx/PYNQ-Z2/pynq-z2.xdc
+```
+
+### iCE40 (UPDuino v2)
+```bash
+cd ~/project_deccan/designs
+make build PROJ_NAME=led_blink BOARD_FILE=boards/lattice/upduino2_v2/upduino_v2.pcf
+make prog  PROJ_NAME=led_blink
+```
+
+---
+
+## 7) Build + program commands (generic)
+
+```bash
+# Build
+make build PROJ_NAME=<design_dir> BOARD_FILE=<board_file>
+
+# Program (SRAM)
+make prog PROJ_NAME=<design_dir> BOARD_FILE=<board_file>
+```
+
+---
+
+## 8) Make Targets (Complete Reference)
+
+### Help and Information
+```bash
+make help        # Show all available targets
+make info        # Display build configuration and detected tools
+```
+
+### Build Targets
+```bash
+make build       # Build (family inferred from BOARD_FILE extension)
+make clean       # Clean build artifacts
+```
+
+### Simulation Targets
+```bash
+make sim         # Run Verilator simulation
+make sim_wave    # Run simulation and open GTKWave viewer
+make sim_clean   # Clean simulation artifacts
+```
+
+### Reporting Targets
+```bash
+make reports     # Generate timing + utilization reports
+make timing_report  # Timing analysis only
+make util_report    # Resource utilization only
+```
+
+### Programming Targets
+```bash
+make prog        # Program SRAM (default, volatile)
+make prog_flash  # Program flash (persistent, iCE40 only)
+```
+
+### Build Examples
+```bash
+# Default project (led_blink) for UPduino
 make build
 
-# Build a specific project
+# Build specific project
 make build PROJ_NAME=ping_pong_led
 
-# Build for MDP board
+# Build for different board
 make build BOARD_FILE=boards/lattice/ice40-mdp/io_mdp_u3.pcf
-
-# Build ping_pong_led for MDP board
-make build PROJ_NAME=ping_pong_led BOARD_FILE=boards/lattice/ice40-mdp/io_mdp_u3.pcf
 
 # Build in debug mode
 make build MODE=debug
-
-# Build specific project in debug mode
-make build PROJ_NAME=ping_pong_led MODE=debug
 
 # Complete workflow (info + build + program)
 make all
@@ -170,288 +300,350 @@ make all
 # Generate design reports
 make reports
 
-# Generate only timing report
-make timing_report
-
-# Generate only utilization report  
-make util_report
-
-# Generate reports for specific project
-make reports PROJ_NAME=ping_pong_led
-
 # Simulation examples
 make sim PROJ_NAME=led_blink
-make sim PROJ_NAME=ping_pong_led
-
-# Run simulation with waveform viewer
 make sim_wave PROJ_NAME=ping_pong_led
-
-# Clean build directory
-make clean
-
-# Clean simulation directory
-make sim_clean
 ```
 
-### Design Analysis & Reporting:
-Project Deccan automatically generates comprehensive design reports during the build process to help you analyze timing performance and resource utilization.
+---
 
-#### Report Types:
-1. **Timing Report** (`*_timing.rpt`):
-   - Critical path analysis with detailed gate-level timing breakdown
-   - Maximum achievable frequency calculation
-   - Logic level count and path delay analysis
-   - Detailed net-by-net timing information
-   - Generated using `icetime` tool for accurate timing estimates
+## 9) Build Variables & Parameters
 
-2. **Utilization Report** (`*_utilization.rpt`):
-   - Logic cell usage (LUTs, flip-flops)
-   - Memory block utilization (BRAM, SPRAM)
-   - DSP block usage
-   - I/O pin utilization
-   - Carry chain analysis
+### Key Variables
+- `PROJ_NAME` — Project/design directory name (default: led_blink)
+- `BOARD_FILE` — Constraint file path (.pcf or .xdc)
+- `DEVICE` — Xilinx device part number (e.g., xc7a50tfgg484-1)
+- `MODE` — Build mode: release or debug (default: release)
 
-#### Automatic Report Generation:
-Reports are automatically generated during `make build` and stored in the `build/` directory:
-- `build/{project_name}_timing.rpt` - Detailed timing analysis (generated using icetime)
-- `build/{project_name}_utilization.rpt` - Resource usage statistics (generated using yosys)
-
-The timing report is generated during the build process after place-and-route completion, ensuring you always have up-to-date timing information for your design.
-
-#### Report Summary Output:
-When generating reports, the Makefile displays key metrics in the terminal:
-
-**Timing Summary Example:**
-```
-[REPORT] Timing report available at: build/led_blink_timing.rpt
-[REPORT] Summary:
-  Critical Path Analysis:
-Total path delay: 16.51 ns (60.57 MHz)
-  Logic Levels:
-Total number of logic levels: 27
-```
-
-**Utilization Summary Example:**
-```
-[REPORT] Utilization report available at: build/led_blink_utilization.rpt
-[REPORT] Summary:
-     SB_CARRY                       24
-     SB_DFFER                        1
-     SB_DFFR                        26
-     SB_LUT4                        63
-```
-
-#### Report Generation Examples:
+### Usage Examples
 ```bash
-# Generate all reports for current project
-make reports
+# Set single variable
+make build PROJ_NAME=myproject
 
-# Generate reports for specific project
-make reports PROJ_NAME=uart_controller
+# Set multiple variables
+make build PROJ_NAME=myproject BOARD_FILE=boards/custom.xdc MODE=debug
 
-# Generate only timing analysis
-make timing_report
-
-# Generate only resource utilization
-make util_report
-
-# Reports in debug mode (may show different utilization)
-make reports MODE=debug
+# Use in programming
+make prog PROJ_NAME=myproject BOARD_FILE=boards/custom.xdc
 ```
 
-#### Understanding the Reports:
-- **Timing Reports**: 
-  - Generated using `icetime` tool for topological timing analysis during the build process
-  - Provides detailed gate-level timing breakdown of critical paths
-  - Shows logic delays, interconnect delays, and setup times
-  - Identifies exact logic cells and nets in the critical path
-  - Helps optimize design for better timing performance
-  - Automatically generated when building to ensure timing constraints are met
-- **Utilization Reports**: 
-  - Generated using `yosys` statistics during synthesis
-  - Show how efficiently your design uses FPGA resources
-  - Include LUT, flip-flop, memory, and I/O utilization
-- **Debug vs Release**: Debug mode may use additional resources due to different synthesis options
+---
 
-#### Detailed Timing Analysis:
-The `icetime` tool provides comprehensive timing analysis including:
-- Gate-level timing breakdown (LogicCell40, InMux, LocalMux delays)
-- Carry chain timing analysis for arithmetic operations
-- Net-by-net timing information with signal names
-- Total logic levels in the critical path
-- Accurate frequency calculations based on physical delays
-- Integrated into the build process for automatic timing verification
+---
 
-### Simulation Flow:
-Project Deccan includes a complete simulation flow using Verilator for functional verification of your designs.
+## 10) Advanced Build Features
 
-#### Simulation Features:
-- **Verilator-based simulation**: Fast, cycle-accurate simulation
-- **Automatic testbench compilation**: Seamless integration with Makefile
-- **Waveform generation**: VCD files for signal analysis
-- **GTKWave integration**: Automatic waveform viewer launch
-- **Project-specific simulation**: Support for multiple designs
+### Multi-File Verilog Projects
+Projects can contain multiple Verilog modules:
+- Automatically includes `top.v` and `{project_name}.v`
+- Excludes testbench files (`*_tb.v`) from synthesis
+- Supports hierarchical module designs
+- Automatic dependency resolution
 
-#### Simulation Process:
-1. **Testbench Creation**: Write `*_tb.v` testbench files in your design directory
-2. **Compilation**: Verilator compiles the design and testbench
-3. **Execution**: Simulation runs and generates VCD waveform files
-4. **Analysis**: View waveforms in GTKWave or other VCD viewers
-
-#### Simulation Examples:
-```bash
-# Run simulation for led_blink design
-make sim PROJ_NAME=led_blink
-
-# Run simulation and open waveform viewer
-make sim_wave PROJ_NAME=led_blink
-
-# Clean simulation artifacts
-make sim_clean
-```
-
-#### Simulation Output:
-- `sim/{project_name}_sim` - Compiled simulation executable
-- `sim/{project_name}.vcd` - VCD waveform file
-- `sim/obj_dir/` - Verilator compilation artifacts
-
-#### Testbench Requirements:
-- Design must include a C++ simulation wrapper: `{project_name}_sim.cpp`
-- Wrapper handles clock generation, reset sequencing, and VCD generation
-- VCD files can be viewed with GTKWave or other waveform viewers
-- Simulation provides functional verification of the design logic
-
-#### Verilator Installation:
-Verilator is a fast cycle-accurate simulator that converts Verilog to C++ for high-performance simulation.
-
-**Installation:**
-```bash
-sudo apt-get install verilator
-```
-
-**Optional - GTKWave for waveform viewing:**
-```bash
-sudo apt-get install gtkwave
-```
-
-### Complete Development Flow:
-1. **Design**: Write your Verilog modules
-2. **Simulate**: Verify functionality with `make sim`
-3. **Synthesize**: Generate netlist with `make build`
-4. **Analyze**: Review timing and utilization reports
-5. **Program**: Flash to hardware with `make prog`
-
-The simulation flow provides functional verification before committing to hardware synthesis and programming.
-
-### Enhanced Makefile Features:
-
-#### Multi-Board Support:
-The Makefile now automatically detects the target board and configures the appropriate package:
-- **UPduino boards**: Automatically uses `sg48` package
-- **MDP boards**: Automatically uses `uwg30` package
-- **Custom boards**: Specify via `BOARD_FILE` parameter
-
-#### Smart PCF Processing:
+### Smart PCF Processing
 The build system automatically processes PCF files for tool compatibility:
 - **nextpnr**: Uses original PCF with all constraints and comments
-- **icetime**: Uses auto-generated clean PCF without comments for timing analysis
-- **Automatic cleanup**: Removes inline comments and formatting issues
+- **icetime**: Uses auto-generated clean PCF without comments
+- Automatic cleanup: Removes inline comments and formatting issues for compatibility
 
-#### Multi-File Verilog Support:
-Projects can now contain multiple Verilog modules:
-- Automatically includes `top.v` and `{project_name}.v`
-- Excludes testbench files from synthesis
-- Supports hierarchical module designs
+### Multi-Board Support
+The Makefile automatically detects the target board:
+- **UPduino boards**: Automatically uses sg48 package
+- **MDP boards**: Automatically uses uwg30 package  
+- **Custom boards**: Specify via `BOARD_FILE` parameter
 
-#### Board File Examples:
+### Build Modes
+- **Release** (default): Optimized synthesis for performance
+- **Debug**: May use additional resources for debugging
+
+---
+
+## 11) Key Scripts
+
+### setup_env_portable.sh
+Sets up environment variables and auto-detects tool/database locations.
+
+**Usage:**
 ```bash
-# Default upduino build
-make build PROJ_NAME=ping_pong_led
+# Standard setup
+source scripts/setup_env_portable.sh
 
-# MDP board build
-make build PROJ_NAME=ping_pong_led BOARD_FILE=boards/lattice/ice40-mdp/io_mdp_u3.pcf
+# Show search paths (for debugging)
+./scripts/setup_env_portable.sh --show-search
 
-# Custom board
-make build BOARD_FILE=path/to/custom.pcf
+# Show detected nextpnr version
+./scripts/setup_env_portable.sh --show-version
 ```
 
-### Ping Pong LED Project:
+**What it detects:**
+- PRJXRAY_ROOT (prjxray repository location)
+- PRJXRAY_DB (prjxray-db database location)
+- NEXTPNR_XILINX (nextpnr-xilinx installation directory)
+- Tool versions and availability
 
-The `ping_pong_led` project demonstrates advanced features including timing control, multi-module design, and board compatibility.
+### prepare_prjxray_db_portable.sh
+Prepares prjxray database and generates chipdb binaries for nextpnr-xilinx.
 
-#### Features:
-- **Alternating LED Pattern**: Two LEDs blink alternatively every 1 second
-- **Parameterized Design**: Configurable counter for different clock frequencies
-- **Multi-Module Structure**: Demonstrates hierarchical Verilog design
-- **Board Compatibility**: Works on both MDP (dual LEDs) and upduino boards
-- **Accurate Timing**: Uses 12 MHz clock for precise 1-second intervals
-
-#### Hardware Requirements:
-- **MDP Board**: Uses LED_1 (pin B1) and LED_2 (pin F2)
-- **Clock**: 12 MHz oscillator (osc_clk on pin B3)
-- **Power**: Standard FPGA power supply
-
-#### Project Structure:
-```
-ping_pong_led/
-├── top.v                    # Top-level module with I/O connections
-├── ping_pong_led.v          # Main logic with parameterized counter
-├── ping_pong_led_tb.v       # Verilog testbench
-└── ping_pong_led_sim.cpp    # C++ simulation wrapper
-```
-
-#### Build and Program:
+**Usage:**
 ```bash
-# Build for MDP board
-make build PROJ_NAME=ping_pong_led BOARD_FILE=boards/lattice/ice40-mdp/io_mdp_u3.pcf
+# Deploy prjxray database and chipdb files
+./scripts/prepare_prjxray_db_portable.sh
 
-# Program to FPGA
-make prog PROJ_NAME=ping_pong_led BOARD_FILE=boards/lattice/ice40-mdp/io_mdp_u3.pcf
+# Generate chipdb for specific device
+./scripts/prepare_prjxray_db_portable.sh --gen-chipdb xc7a50tfgg484-1
 
-# Run simulation
-make sim PROJ_NAME=ping_pong_led
+# Custom output directory
+./scripts/prepare_prjxray_db_portable.sh --gen-chipdb xc7a35tcsg324-1 --chipdb-out /path/to/out
 ```
 
-#### Performance Results:
-- **Utilization**: 55/5280 LCs (1%), efficient resource usage
-- **Timing**: 51.87 MHz maximum frequency (well above 12 MHz requirement)
-- **Logic Levels**: 26 levels in critical path
-- **Memory**: No BRAM usage, pure combinational and sequential logic
+**Features:**
+- Auto-detects nextpnr-xilinx installation
+- Displays installed nextpnr version
+- Warns that chipdb is locked to detected nextpnr version
+- Shows generated file sizes
+- Supports multiple device generation
 
-### Example Simulation Output:
+---
 
-#### LED Blink Simulation:
+## 12) Important notes
+- **Chipdb is locked to the nextpnr-xilinx version on your machine.** If you switch nextpnr versions, regenerate chipdb.
+- The script auto-detects your installed nextpnr and generates compatible chipdb.
+- Artix-7/Zynq-7 use nextpnr-xilinx + prjxray-db.
+- iCE40 uses nextpnr-ice40 + icestorm.
+
+---
+
+## 13) Supported Target Boards
+
+### Lattice iCE40
+- **UPDuino v2**: UP5K (sg48 package)
+- **MDP U3**: iCE40 (uwg30 package)
+
+### Xilinx Artix-7
+- **Numato Mimas A7**: xc7a50tfgg484-1 (Artix-7 50T)
+
+### Xilinx Zynq-7
+- **PYNQ-Z2**: xc7z020clg400-1 (Zynq-7020 SoC)
+
+---
+
+## 14) Makefile Key Targets
+
+```bash
+# Help and info
+make help        # Show all available targets
+make info        # Show detected tool/DB paths
+
+# Build targets
+make build       # Family inferred from BOARD_FILE (.pcf → ice40, .xdc → artix7/zynq7)
+
+# Simulation
+make sim         # Run Verilator simulation
+make sim_wave    # Run simulation and open GTKWave
+make sim_clean   # Clean simulation artifacts
+
+# Reports
+make reports     # Generate timing + utilization reports
+make timing_report  # Timing analysis only (auto for iCE40)
+make util_report    # Resource utilization only
+
+# Programming
+make prog        # SRAM program (iceprog -S for iCE40, openFPGALoader for XC7)
+make prog_flash  # Flash program (iCE40 only)
+
+# Cleanup
+make clean       # Clean build outputs
 ```
-Starting LED blink simulation...
-Reset released at cycle 20
-Cycle 1000: led=0
-Cycle 2000: led=0
-...
-Testing reset functionality...
-Reset test PASSED: led=0
-Simulation completed successfully
-Total cycles: 11020
-Final LED state: 0
+
+### Key Variables
+- `PROJ_NAME` — Design directory name (default: led_blink)
+- `BOARD_FILE` — Constraint file (.pcf for iCE40, .xdc for Artix-7/Zynq-7)
+- `DEVICE` — Xilinx device (e.g., xc7a50tfgg484-1, xc7z020clg400-1)
+- `MODE` — release | debug (defaults to release)
+
+---
+
+## 15) Simulation Flow (Verilator)
+
+Project Deccan includes comprehensive simulation support using Verilator for fast, cycle-accurate functional verification.
+
+### Simulation Features
+- **Verilator-based**: Fast C++ simulation
+- **Automatic testbench compilation**: Seamless Makefile integration
+- **VCD waveform generation**: For signal analysis
+- **GTKWave integration**: Automatic waveform viewer launch
+
+### Simulation Process
+1. Write `*_tb.v` testbench in your design directory
+2. Create C++ wrapper: `{project_name}_sim.cpp` (handles clock, reset, VCD)
+3. Run: `make sim PROJ_NAME=<design>`
+4. View: `make sim_wave PROJ_NAME=<design>`
+
+### Simulation Output
+- `sim/{project_name}_sim` — Compiled executable
+- `sim/{project_name}.vcd` — VCD waveform file
+- `sim/obj_dir/` — Verilator artifacts
+
+### Installation
+```bash
+sudo apt-get install verilator gtkwave
 ```
 
-#### Ping Pong LED Simulation:
-```
-Starting ping_pong_led simulation...
-Time    CLK     LED1    LED2
-1       1       1       0
-21      1       1       0
-41      1       1       0
-...
-Simulation completed. VCD file generated: ping_pong_led.vcd
-Note: This simulation uses the full 12M counter, so LEDs won't toggle in this short sim.
-To see LED toggling, check the hardware build or modify COUNTER_MAX parameter.
+---
+
+## 16) Timing and Resource Reports
+
+### Timing Reports (iCE40)
+- Generated automatically during build using `icetime`
+- Provides gate-level timing breakdown of critical paths
+- Shows logic delays, interconnect delays, setup times
+- Identifies exact logic cells and nets in critical path
+- Location: `build/{project}_timing_report.txt`
+
+### Utilization Reports
+- Generated using `yosys` statistics during synthesis
+- Shows LUT, flip-flop, memory, I/O usage
+- Location: `build/{project}_utilization_report.txt`
+- Debug mode may show different utilization
+
+### Generate Reports
+```bash
+make reports PROJ_NAME=<design>    # Both timing + utilization
+make timing_report PROJ_NAME=<design>  # Timing only
+make util_report PROJ_NAME=<design>    # Utilization only
 ```
 
-## References: 
-[1] https://prjicestorm.readthedocs.io/en/latest/overview.html <br>
-[2] https://yosyshq.readthedocs.io/projects/yosys/en/latest <br>
-[3] https://github.com/YosysHQ/nextpnr <br>
-[4] https://www.veripool.org/verilator/<br>
+---
 
-## Contact:
-For any queries, feel free to reach us at: ritesh.belgudri@iitdh.ac.in
+## 17) Portability Checklist (New Machine)
+
+Run these commands on each new machine to verify toolchain compatibility:
+
+```bash
+# 1. Check nextpnr version
+nextpnr-xilinx --version
+# Expected: 0.8.2-57-g724db28b
+
+# 2. Verify binary type
+file $(which nextpnr-xilinx)
+# Expected: x86-64 PIE executable
+
+# 3. Check library dependencies
+ldd $(which nextpnr-xilinx)
+# Verify: Boost 1.83.0, libstdc++ resolved
+
+# 4. Check compiler version
+strings $(which nextpnr-xilinx) | grep -E "GCC:|GLIBCXX" | head
+
+# 5. Check build info
+readelf -p .comment $(which nextpnr-xilinx)
+# Expected: GCC 13.3.0
+
+# 6. Verify chipdb compatibility (after regeneration)
+nextpnr-xilinx --chipdb nextpnr-xilinx/xilinx/xc7a50tfgg484-1.bin --json /dev/null
+
+# 7. Binary hash (may differ across builds)
+sha256sum $(which nextpnr-xilinx)
+```
+
+---
+
+## 18) Troubleshooting (one-liners)
+```bash
+# Verify nextpnr-xilinx
+nextpnr-xilinx --version
+
+# Verify chipdb works (example)
+nextpnr-xilinx --chipdb nextpnr-xilinx/xilinx/xc7a50tfgg484-1.bin --json /dev/null
+
+# Show environment variables
+./scripts/setup_env_portable.sh --show-search
+./scripts/setup_env_portable.sh --show-version
+
+# Test chipdb generation for any device
+./scripts/prepare_prjxray_db_portable.sh --gen-chipdb xc7a35tcsg324-1
+```
+
+---
+
+## 19) Design Examples Included
+
+### led_blink
+Single LED blinker with testbench - reference design for testing board setup and simulation support
+
+### ping_pong_led
+Alternating LEDs with timing control - demonstrates sequential logic
+
+### rgb_blink
+RGB LED color cycling (iCE40 specific) - uses iCE40 RGB LED hard IP
+
+---
+
+## 20) Additional Resources
+
+### External Links
+- [Project X-Ray (prjxray)](https://github.com/f4pga/prjxray): Xilinx 7-series bitstream documentation
+- [nextpnr](https://github.com/YosysHQ/nextpnr): Portable FPGA place and route tool
+- [Yosys](https://github.com/YosysHQ/yosys): Open synthesis suite
+- [IceStorm](https://github.com/YosysHQ/icestorm): iCE40 bitstream tools
+
+### Support
+For questions and support:
+- **Email**: ritesh.belgudri@iitdh.ac.in
+- **Institution**: FutureG Networks Lab, IIT Dharwad
+
+---
+
+## 21) Notes on FAMILY Auto-Detection
+
+The Makefile automatically detects FPGA family from constraint file extension:
+- `.pcf` → ice40 (Lattice iCE40)
+- `.xdc` → artix7 or zynq7 (Xilinx 7-series)
+  - If filename contains "pynq" → zynq7
+  - Otherwise → artix7
+
+### Top Module Naming Convention
+- **iCE40**: `top_upduino` or `top` (depends on design)
+- **Artix-7**: `top_numato` or `top`
+- **Zynq-7**: `top_pynq` or `top`
+
+Ensure your design's top module matches the expected naming for your target board.
+
+---
+
+## 22) Important Reminders
+
+1. **Chipdb Version Lock**: Always regenerate chipdb when switching nextpnr-xilinx versions
+2. **Environment Setup**: Run `source scripts/setup_env_portable.sh` in every new shell
+3. **Database Preparation**: Run `./scripts/prepare_prjxray_db_portable.sh` once per machine
+4. **Portability**: All scripts auto-detect tool locations - no hardcoded paths
+5. **Version Detection**: Scripts automatically detect and display installed nextpnr version
+6. **Timing Reports**: Only generated automatically for iCE40 builds (icetime tool)
+7. **Programming**: iCE40 uses iceprog, Xilinx uses openFPGALoader
+
+---
+
+## References
+
+1. [Project X-Ray (prjxray)](https://github.com/f4pga/prjxray) — Xilinx 7-series bitstream documentation
+2. [nextpnr](https://github.com/YosysHQ/nextpnr) — Portable FPGA place and route tool
+3. [Yosys](https://github.com/YosysHQ/yosys) — Open synthesis suite  
+4. [IceStorm](https://github.com/YosysHQ/icestorm) — iCE40 bitstream tools
+5. [Verilator](https://www.veripool.org/verilator/) — Fast cycle-accurate simulator
+
+---
+
+## Contact & Support
+
+For questions, issues, or feedback about Project Deccan:
+- **Email**: ritesh.belgudri@iitdh.ac.in
+- **Institution**: FutureG Networks Lab, IIT Dharwad
+- **Supported by**: MEITY's C2S program and Lattice Semiconductor hardware donations
+
+---
+
+**Last Updated**: January 29, 2026  
+**Project Status**: Active Development  
+**nextpnr-xilinx Version**: 0.8.2-57-g724db28b  
+**Yosys Version**: 0.33+  
+**Tested Platform**: Ubuntu 24.04 (including WSL)

@@ -1,18 +1,19 @@
 # For the iCE40 UltraPlus (iCE40UP5K-UWG30) MDP Board - U3 (Sensor FPGA - C)
 
+# RGB LED D13 - Correct mappings
+set_io LED_R C5    # RGB0 → RLED (Red cathode)
+set_io LED_G B5    # RGB1 → GLED (Green cathode)
+set_io LED_B A5    # RGB2 → BLED (Blue cathode)
+set_io RGB_ANODE E3    # IOB13B → RGBAnode (Common anode) - MISSING!
 
-# bank 0
+# Clock
+set_io osc_clk B3  # IOT46BG0 → 27 MHz oscillator (Correct)
 
-set_io LED_R B5
-set_io LED_G A5
-set_io LED_B C5
-set_io osc_clk B3
-set_io UART_RX A2
-set_io UART_TX A1
+# UART
+set_io UART_RX A2  # IOT37A (Correct)
+set_io UART_TX A1  # IOT36B (Correct)
 
-
-# bank 1
-
+# Bank 1 - SPI (Correct)
 set_io SPI_SS C1
 set_io SPI_SCK D1
 set_io SPI_MOSI E1
@@ -24,8 +25,7 @@ set_io SW_1 F4
 set_io LED_1 B1
 set_io LED_2 F2
 
-# bank 2
-
+# Bank 2 (Correct)
 set_io PB_2 E4
 set_io SW_2 E5
 

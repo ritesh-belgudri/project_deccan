@@ -1,27 +1,26 @@
-// (c) 2025 IIT Dharwad
-// Top file for Lattice ICE40 UP5K MDP evaluation Board
-
-`include "led_blink.v"
-
-module top(
-	//input osc_clk, 
-	//input PB_2,
-	output wire led_r
-	);
-
-
-wire osc_clk; 
-
-SB_HFOSC u_hfosc (
-		.CLKHFPU(1'b1),
-		.CLKHFEN(1'b1),
-		.CLKHF(osc_clk)
-	);
-
-led_blink led0(
-    	.clk (osc_clk),      // 50 MHz clock input
-    	.rst_n (1'b1),    // Active-low reset
-    	.led (led_r)       // LED output
+// Top wrapper that uses the ping-pong 2-LED core on Numato / Mimas A7
+module top (
+    input  wire sys_clk,
+    output wire [7:0] led
 );
 
+    wire led_a, led_b;
+
+    // Instantiate ping_pong_led core (fast clock, short period)
+    ping_pong_led #(
+        .WIDTH(23),
+        .COUNT_MAX(5_000_000 - 1)
+    ) u_core (
+        .clk(sys_clk),
+        .rst_n(1'b1),
+        .led_a(led_a),
+        .led_b(led_b)
+    );
+
+    // Drive LED[0] and LED[1]; keep others off
+    assign led[0] = led_a;
+    assign led[1] = led_b;
+    assign led[7:2] = 6'b0;
+
 endmodule
+
