@@ -81,21 +81,7 @@ project_deccan/
 
 ---
 
-## 2) Environment setup (every shell)
-```bash
-cd ~/project_deccan/designs
-source scripts/setup_env_portable.sh
-```
-
-Optional diagnostics:
-```bash
-./scripts/setup_env_portable.sh --show-search
-./scripts/setup_env_portable.sh --show-version
-```
-
----
-
-## 3) Install dependencies (Ubuntu 24.04)
+## 2) Install dependencies (Ubuntu 24.04)
 
 ### Pre-requisites
 ```bash
@@ -137,6 +123,20 @@ sudo apt-get install verilator
 #### GTKWave (for waveform viewing - optional)
 ```bash
 sudo apt-get install gtkwave
+```
+
+---
+
+## 3) Environment setup (every shell)
+```bash
+cd ~/project_deccan/designs
+source scripts/setup_env_portable.sh
+```
+
+Optional diagnostics:
+```bash
+./scripts/setup_env_portable.sh --show-search
+./scripts/setup_env_portable.sh --show-version
 ```
 
 ---
