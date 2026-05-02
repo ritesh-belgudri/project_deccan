@@ -1,0 +1,40 @@
+# Build artifacts
+RISC-V/RV32I_SoC/flows/*/build/
+RISC-V/RV32I_SoC/flows/*/reports/
+
+# Simulation outputs
+*.vvp
+*.vcd
+sim_build/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# External tools (not source)
+tools/nextpnr-xilinx/
+tools/prjxray/
+tools/prjxray-db/
+
+# Local wrapper leftovers
+FLOW/
+
+# Misc
+*.bit
+*.fasm
+*.eblif
+*.json
+*.rr_graph.xml
